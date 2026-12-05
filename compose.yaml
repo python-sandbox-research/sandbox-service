@@ -1,0 +1,41 @@
+name: python-sandbox
+
+services:
+  app:
+    image: rust:1.100.1-slim-bookworm
+    working_dir: /workspace
+    command: ["sleep", "infinity"]
+    init: true
+    volumes:
+      - .:/workspace
+      - cargo-registry:/usr/local/cargo/registry
+      - cargo-target:/target
+      - firecracker-run:/run/firecracker
+      - vm-data:/vm
+    environment:
+      CARGO_TARGET_DIR: /target
+
+  firecracker:
+    build:
+      context: .
+      dockerfile: Dockerfile.firecracker
+    devices:
+      - /dev/kvm:/dev/kvm
+    volumes:
+      - firecracker-run:/run/firecracker
+      - vm-data:/vm
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /run/firecracker/api.sock"]
+      interval: 5s
+      timeout: 2s
+      retries: 5
+
+volumes:
+  cargo-registry:
+  cargo-target:
+  firecracker-run:
+  vm-data:
