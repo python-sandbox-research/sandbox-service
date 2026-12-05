@@ -1,0 +1,32 @@
+import subprocess
+from pathlib import Path
+
+from guest.vm.artifact import Artifact
+from guest.vm.constants import ROOT
+from guest.vm.run import run
+
+
+def export_artifact(artifact: Artifact, archive: Path) -> None:
+    # Create without starting: artifact images carry data, not executable code.
+    container = run(
+        "docker",
+        "create",
+        "--pull",
+        "never",
+        "--platform",
+        f"linux/{artifact.arch.platform}",
+        "--entrypoint",
+        "/unused",
+        artifact.image_id,
+        capture=True,
+    ).strip()
+    try:
+        with archive.open("wb") as stream:
+            subprocess.run(
+                ["docker", "cp", f"{container}:/artifacts/.", "-"],
+                cwd=ROOT,
+                stdout=stream,
+                check=True,
+            )
+    finally:
+        run("docker", "rm", container, capture=True)

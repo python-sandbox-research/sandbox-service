@@ -2,7 +2,7 @@ name: python-sandbox
 
 services:
   app:
-    image: rust:1.100.1-slim-bookworm
+    image: ${APP_IMAGE:?Set APP_IMAGE in .env}
     working_dir: /workspace
     command: ["sleep", "infinity"]
     init: true
@@ -11,19 +11,17 @@ services:
       - cargo-registry:/usr/local/cargo/registry
       - cargo-target:/target
       - firecracker-run:/run/firecracker
-      - vm-data:/vm
+      - vm-data:/vm:ro
     environment:
       CARGO_TARGET_DIR: /target
 
   firecracker:
-    build:
-      context: .
-      dockerfile: Dockerfile.firecracker
+    image: ${FIRECRACKER_IMAGE:?Set FIRECRACKER_IMAGE in .env}
     devices:
       - /dev/kvm:/dev/kvm
     volumes:
       - firecracker-run:/run/firecracker
-      - vm-data:/vm
+      - vm-data:/vm:ro
     network_mode: none
     cap_drop: [ALL]
     security_opt:
@@ -39,3 +37,5 @@ volumes:
   cargo-target:
   firecracker-run:
   vm-data:
+    external: true
+    name: ${VM_DATA_VOLUME:?Set VM_DATA_VOLUME in .env}
