@@ -2,7 +2,7 @@ services:
   firecracker:
     build:
       context: .
-      dockerfile: build/Dockerfile.firecracker
+      dockerfile: build/firecracker/Dockerfile
       args:
         DEBIAN_IMAGE: ${DEBIAN_IMAGE:?Set DEBIAN_IMAGE in .env}
         FIRECRACKER_VERSION: ${FIRECRACKER_VERSION:?Set FIRECRACKER_VERSION in .env}

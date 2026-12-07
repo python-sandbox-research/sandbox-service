@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Final
 
-from guest.vm.python_minor import PythonMinor
+from guest.vm.models.python_minor import PythonMinor
 
 ROOT: Final = Path(__file__).resolve().parents[2]
 COMPOSE: Final = ("docker", "compose")

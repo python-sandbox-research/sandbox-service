@@ -5,7 +5,7 @@ up:
 	docker compose up -d --wait
 
 test: up
-	python3 -m unittest discover -s tests
+	python3 -m unittest discover -s tests/python
 	docker compose exec -T app cargo test --locked
 	python3 -m guest.vm check all
 

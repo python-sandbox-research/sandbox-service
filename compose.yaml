@@ -4,16 +4,23 @@ services:
   app:
     image: ${APP_IMAGE:?Set APP_IMAGE in .env}
     working_dir: /workspace
-    command: ["sleep", "infinity"]
+    command: ["cargo", "run", "--locked"]
     init: true
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
     volumes:
       - .:/workspace
       - cargo-registry:/usr/local/cargo/registry
       - cargo-target:/target
-      - firecracker-run:/run/firecracker
-      - vm-data:/vm:ro
     environment:
       CARGO_TARGET_DIR: /target
+      API_BIND: 0.0.0.0:8080
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 2s
+      timeout: 2s
+      retries: 5
+      start_period: 120s
 
   firecracker:
     image: ${FIRECRACKER_IMAGE:?Set FIRECRACKER_IMAGE in .env}

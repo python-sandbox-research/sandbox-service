@@ -1,7 +1,7 @@
 import subprocess
 import sys
 
-from build.images.main import main
+from build.images.cli.main import main
 
 if __name__ == "__main__":
     try:
