@@ -4,15 +4,14 @@
 `framework/` — рабочая копия отдельного репозитория `sandbox-framework`.
 Оба репозитория используют один Cargo workspace при совместной разработке.
 
-Для локального клонирования из каталога, где рядом лежат
-`python-sandbox-research/` и `sandbox-framework.git/`, выполни
+Склонируй сервис вместе с закреплённой версией библиотеки одной командой.
 
 ```sh
-git -c protocol.file.allow=always clone --recurse-submodules ./python-sandbox-research ./sandbox-dev
+git clone --recurse-submodules https://github.com/python-sandbox-research/sandbox-service.git
 ```
 
-Этот параметр разрешает Git читать локальный подмодуль только для данной
-команды. При клонировании по HTTPS или SSH достаточно `--recurse-submodules`.
+Если сервис уже скачан без подмодуля, выполни из корня проекта
+`git submodule update --init --recursive`.
 
 Воркер сразу видит изменения в `framework/` через зависимость по пути.
 Для проверки из корня проекта запусти `cargo test --locked --workspace`.
