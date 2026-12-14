@@ -18,7 +18,7 @@ impl OutboxPoller {
         Self { db, publisher }
     }
 
-    pub async fn publish_next(&self) -> Result<Option<i64>, Error> {
+    pub async fn publish_next(&self) -> Result<Option<uuid::Uuid>, Error> {
         let tx = self.db.begin().await?;
         // A locked predecessor remains visible: SKIP LOCKED must not let its next step overtake it.
         let earlier = Alias::new("earlier");

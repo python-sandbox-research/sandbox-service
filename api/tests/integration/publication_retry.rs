@@ -28,17 +28,14 @@ async fn unrouted_and_confirmed_but_uncommitted_messages_retry_before_next_step(
     ).await.unwrap();
     assert!(poller.publish_next().await.is_err());
     let delivered = context.receive().await;
-    assert_eq!(delivered["execution_id"], first.id().get());
+    assert_eq!(delivered["execution_id"], first.id().get().to_string());
     assert_eq!(outbox::Entity::find().count(&context.db).await.unwrap(), 2);
     context
         .db
         .execute_unprepared("DROP TRIGGER reject_delete ON execution_outbox")
         .await
         .unwrap();
-    assert_eq!(
-        poller.publish_next().await.unwrap(),
-        Some(first.id().get() as i64)
-    );
+    assert_eq!(poller.publish_next().await.unwrap(), Some(first.id().get()));
     let redelivered = context.receive().await;
     assert_eq!(
         delivered, redelivered,
@@ -46,7 +43,7 @@ async fn unrouted_and_confirmed_but_uncommitted_messages_retry_before_next_step(
     );
     assert_eq!(
         poller.publish_next().await.unwrap(),
-        Some(second.id().get() as i64)
+        Some(second.id().get())
     );
     assert_eq!(context.receive().await["step_number"], 2);
     assert_eq!(poller.publish_next().await.unwrap(), None);

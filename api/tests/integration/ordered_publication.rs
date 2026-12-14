@@ -1,6 +1,6 @@
 use crate::support::integration_context::IntegrationContext;
 use sandbox_api::executions::infrastructure::db::model::outbox;
-use sea_orm::{ConnectionTrait, EntityTrait, PaginatorTrait, TransactionTrait};
+use sea_orm::{EntityTrait, PaginatorTrait, QuerySelect, TransactionTrait};
 
 #[tokio::test]
 #[ignore = "requires PostgreSQL and RabbitMQ; run make test"]
@@ -12,15 +12,15 @@ async fn locked_predecessor_blocks_its_session_but_not_other_sessions() {
     let poller = context.poller().await;
     let another_poller = context.poller().await;
     let lock = context.db.begin().await.unwrap();
-    lock.execute_unprepared(&format!(
-        "SELECT 1 FROM execution_outbox WHERE execution_id = {} FOR UPDATE",
-        first.id().get()
-    ))
-    .await
-    .unwrap();
+    outbox::Entity::find_by_id(first.id().get())
+        .lock_exclusive()
+        .one(&lock)
+        .await
+        .unwrap()
+        .unwrap();
     assert_eq!(
         poller.publish_next().await.unwrap(),
-        Some(independent.id().get() as i64)
+        Some(independent.id().get())
     );
     assert_eq!(another_poller.publish_next().await.unwrap(), None);
     assert_eq!(context.receive().await["session_id"], "session-b");
@@ -31,9 +31,9 @@ async fn locked_predecessor_blocks_its_session_but_not_other_sessions() {
     while poller.publish_next().await.unwrap().is_some() {}
     let a = context.receive().await;
     let b = context.receive().await;
-    assert_eq!(a["execution_id"], first.id().get());
+    assert_eq!(a["execution_id"], first.id().get().to_string());
     assert_eq!(a["step_number"], 1);
-    assert_eq!(b["execution_id"], second.id().get());
+    assert_eq!(b["execution_id"], second.id().get().to_string());
     assert_eq!(b["step_number"], 2);
     assert_eq!(outbox::Entity::find().count(&context.db).await.unwrap(), 0);
     drop((poller, another_poller));

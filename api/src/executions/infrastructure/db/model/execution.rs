@@ -13,8 +13,8 @@ use sea_orm::entity::prelude::*;
 #[derive(Clone, Debug, PartialEq, Eq, DeriveEntityModel)]
 #[sea_orm(table_name = "executions")]
 pub struct Model {
-    #[sea_orm(primary_key)]
-    pub id: i64,
+    #[sea_orm(primary_key, auto_increment = false)]
+    pub id: Uuid,
     pub session_id: String,
     pub step_number: i64,
     pub code: String,
@@ -32,8 +32,7 @@ impl ActiveModelBehavior for ActiveModel {}
 impl Model {
     pub fn into_domain(self) -> Result<Execution, RepositoryError> {
         let invalid = || RepositoryError::Unavailable;
-        let id =
-            ExecutionId::new(u64::try_from(self.id).map_err(|_| invalid())?).ok_or_else(invalid)?;
+        let id = ExecutionId::new(self.id).ok_or_else(invalid)?;
         let step = StepNumber::new(u64::try_from(self.step_number).map_err(|_| invalid())?)
             .ok_or_else(invalid)?;
         let session = SessionId::new(self.session_id).map_err(|_| invalid())?;

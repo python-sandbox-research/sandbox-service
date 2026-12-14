@@ -5,7 +5,7 @@ use serde::Serialize;
 pub struct RunExecution<'a> {
     pub schema_version: u8,
     pub message_id: String,
-    pub execution_id: u64,
+    pub execution_id: uuid::Uuid,
     pub session_id: &'a str,
     pub step_number: u64,
     pub code: &'a str,
@@ -16,7 +16,7 @@ pub struct RunExecution<'a> {
 impl<'a> From<&'a Execution> for RunExecution<'a> {
     fn from(execution: &'a Execution) -> Self {
         Self {
-            schema_version: 1,
+            schema_version: 2,
             message_id: execution.id().get().to_string(),
             execution_id: execution.id().get(),
             session_id: execution.session_id().as_str(),

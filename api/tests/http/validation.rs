@@ -35,10 +35,15 @@ async fn invalid_requests_are_rejected() {
     let (status, _) = request(app.clone(), "POST", "/executions", &oversized.to_string()).await;
     assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
 
-    for path in ["/executions/0", "/executions/1"] {
+    for path in [
+        "/executions/39256133-5c27-81fe-a767-3a4dea90b1e6",
+        "/executions/39256133-5c27-41fe-a767-3a4dea90b1e6",
+    ] {
         let (status, _) = request(app.clone(), "GET", path, "").await;
         assert_eq!(status, StatusCode::NOT_FOUND);
     }
-    let (status, _) = request(app, "GET", "/executions/not-an-id", "").await;
-    assert_eq!(status, StatusCode::BAD_REQUEST);
+    for path in ["/executions/0", "/executions/1", "/executions/not-an-id"] {
+        let (status, _) = request(app.clone(), "GET", path, "").await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+    }
 }

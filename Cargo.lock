@@ -2785,6 +2785,7 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "envy",
+ "getrandom 0.4.4",
  "lapin",
  "sea-orm",
  "sea-orm-migration",
@@ -2792,6 +2793,7 @@ dependencies = [
  "serde_json",
  "tokio",
  "tower",
+ "uuid",
 ]
 
 [[package]]
@@ -2799,6 +2801,7 @@ name = "sandbox-framework"
 version = "0.1.0"
 dependencies = [
  "tokio",
+ "uuid",
 ]
 
 [[package]]
@@ -2814,6 +2817,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
+ "uuid",
 ]
 
 [[package]]

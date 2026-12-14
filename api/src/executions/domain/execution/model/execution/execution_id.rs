@@ -1,14 +1,15 @@
-use std::num::NonZeroU64;
+use uuid::{Uuid, Variant, Version};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct ExecutionId(NonZeroU64);
+pub struct ExecutionId(Uuid);
 
 impl ExecutionId {
-    pub fn get(self) -> u64 {
-        self.0.get()
+    pub fn new(value: Uuid) -> Option<Self> {
+        (value.get_variant() == Variant::RFC4122 && value.get_version() == Some(Version::Custom))
+            .then_some(Self(value))
     }
 
-    pub fn new(value: u64) -> Option<Self> {
-        NonZeroU64::new(value).map(Self)
+    pub fn get(self) -> Uuid {
+        self.0
     }
 }

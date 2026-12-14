@@ -3,7 +3,7 @@ use crate::executions::domain::execution::model::execution::execution_state::Exe
 
 #[derive(Debug)]
 pub struct ExecutionView {
-    pub id: u64,
+    pub id: uuid::Uuid,
     pub session_id: String,
     pub step_number: u64,
     pub language: &'static str,

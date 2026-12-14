@@ -65,7 +65,7 @@ async fn repository_preserves_aggregates_and_rejects_stale_writes() {
     assert_eq!(saved.runtime(), Runtime::new("python", "3.15").unwrap());
     assert!(
         repository
-            .find(ExecutionId::new(999).unwrap())
+            .find(ExecutionId::new(uuid::uuid!("39256133-5c27-81fe-a767-3a4dea90b1e6")).unwrap())
             .await
             .unwrap()
             .is_none()

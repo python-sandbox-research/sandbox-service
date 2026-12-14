@@ -3,7 +3,6 @@ use crate::executions::domain::execution::errors::repository_error::RepositoryEr
 use crate::executions::domain::execution::model::execution::entity::Execution;
 use crate::executions::domain::execution::repository::port_future::PortFuture;
 
-/// Stages both writes on one transaction; dropping it without commit rolls them back.
 pub trait SubmissionTransaction: Send {
     fn create_execution(
         &mut self,

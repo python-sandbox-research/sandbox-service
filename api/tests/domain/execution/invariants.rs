@@ -17,7 +17,7 @@ fn domain_guards_identity_input_and_execution_transitions() {
         Runtime::new("python", "3.10"),
         Err(DomainError::UnsupportedRuntimeVersion)
     );
-    assert!(ExecutionId::new(0).is_none());
+    assert!(ExecutionId::new(uuid::Uuid::nil()).is_none());
     assert_eq!(
         SourceCode::new("print(42)".into()).unwrap(),
         SourceCode::new("print(42)".into()).unwrap()
@@ -25,7 +25,7 @@ fn domain_guards_identity_input_and_execution_transitions() {
     for exit_code in [0, 7] {
         let code = SourceCode::new("  print(42)\n".into()).unwrap();
         let mut execution = Execution::queue(
-            ExecutionId::new(1).unwrap(),
+            ExecutionId::new(uuid::uuid!("39256133-5c27-81fe-a767-3a4dea90b1e6")).unwrap(),
             SessionId::new("session-1".into()).unwrap(),
             StepNumber::new(1).unwrap(),
             code,

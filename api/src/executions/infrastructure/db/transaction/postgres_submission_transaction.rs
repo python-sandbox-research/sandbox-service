@@ -4,6 +4,7 @@ use crate::executions::domain::execution::errors::repository_error::RepositoryEr
 use crate::executions::domain::execution::model::execution::entity::Execution;
 use crate::executions::domain::execution::repository::port_future::PortFuture;
 use crate::executions::infrastructure::db::model::{execution, outbox, session_steps};
+use crate::executions::infrastructure::db::new_execution_id::new_execution_id;
 use crate::executions::infrastructure::messaging::dto::run_execution::RunExecution;
 use sea_orm::sea_query::{Expr, ExprTrait, OnConflict};
 use sea_orm::{ActiveModelTrait, DatabaseTransaction, EntityTrait, Set};
@@ -34,6 +35,7 @@ impl SubmissionTransaction for PostgresSubmissionTransaction {
             .exec_with_returning(&self.transaction)
             .await?;
             execution::ActiveModel {
+                id: Set(new_execution_id()?),
                 session_id: Set(command.session_id.as_str().to_owned()),
                 step_number: Set(session.last_step),
                 code: Set(command.code.as_str().to_owned()),
@@ -44,7 +46,6 @@ impl SubmissionTransaction for PostgresSubmissionTransaction {
                 stderr: Set(None),
                 exit_code: Set(None),
                 revision: Set(0),
-                ..Default::default()
             }
             .insert(&self.transaction)
             .await?
@@ -60,8 +61,7 @@ impl SubmissionTransaction for PostgresSubmissionTransaction {
             let payload = serde_json::to_value(RunExecution::from(execution))
                 .map_err(|_| RepositoryError::Unavailable)?;
             outbox::ActiveModel {
-                execution_id: Set(i64::try_from(execution.id().get())
-                    .map_err(|_| RepositoryError::Unavailable)?),
+                execution_id: Set(execution.id().get()),
                 session_id: Set(execution.session_id().as_str().to_owned()),
                 step_number: Set(i64::try_from(execution.step_number().get())
                     .map_err(|_| RepositoryError::Unavailable)?),

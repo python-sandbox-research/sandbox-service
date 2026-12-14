@@ -19,6 +19,8 @@ name = "api"
 path = "tests/main.rs"
 
 [dependencies]
+uuid.workspace = true
+getrandom = "0.4.4"
 envy.workspace = true
 axum.workspace = true
 serde.workspace = true

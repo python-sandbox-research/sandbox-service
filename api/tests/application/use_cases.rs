@@ -18,7 +18,7 @@ async fn use_cases_register_and_read_from_the_same_repository() {
     let repository = Arc::new(InMemoryExecutionRepository::default());
     let submit = SubmitExecution::new(repository.clone());
     let get = GetExecution::new(repository.clone());
-    let id = ExecutionId::new(1).unwrap();
+    let id = ExecutionId::new(uuid::uuid!("39256133-5c27-81fe-a767-3a4dea90b1e6")).unwrap();
     assert!(matches!(
         get.execute(id).await,
         Err(ApplicationError::Repository(RepositoryError::NotFound))
@@ -31,7 +31,7 @@ async fn use_cases_register_and_read_from_the_same_repository() {
         })
         .await
         .unwrap();
-    assert_eq!(view.id, id.get());
+    let id = ExecutionId::new(view.id).unwrap();
     assert_eq!(view.language, "python");
     assert_eq!(view.version, "3.15");
     assert_eq!(view.state, ExecutionState::Queued);

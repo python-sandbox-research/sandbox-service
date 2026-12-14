@@ -5,7 +5,7 @@ use sea_orm::entity::prelude::*;
 #[sea_orm(table_name = "execution_outbox")]
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
-    pub execution_id: i64,
+    pub execution_id: Uuid,
     pub session_id: String,
     pub step_number: i64,
     pub payload: Json,

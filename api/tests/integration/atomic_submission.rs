@@ -54,7 +54,10 @@ async fn submission_commits_execution_step_and_outbox_together() {
     assert_eq!(message.payload["execution_id"], view["id"]);
     assert_eq!(message.payload["session_id"], "atomic");
     assert_eq!(message.payload["step_number"], 1);
-    assert_eq!(message.payload["schema_version"], 1);
+    assert_eq!(message.payload["schema_version"], 2);
+    assert_eq!(message.payload["message_id"], view["id"]);
+    assert_eq!(message.execution_id.get_version_num(), 8);
+    assert_eq!(message.execution_id.to_string(), view["id"]);
     assert_eq!(message.payload["code"], "print(42)");
     assert_eq!(outbox::Entity::find().count(&context.db).await.unwrap(), 1);
     let reconnected = context.reconnect().await;
@@ -63,7 +66,13 @@ async fn submission_commits_execution_step_and_outbox_together() {
         1
     );
     reconnected.close().await.unwrap();
-    let (status, saved) = request(app, "GET", &format!("/executions/{}", view["id"]), "").await;
+    let (status, saved) = request(
+        app,
+        "GET",
+        &format!("/executions/{}", view["id"].as_str().unwrap()),
+        "",
+    )
+    .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(saved, response);
     context.finish().await;

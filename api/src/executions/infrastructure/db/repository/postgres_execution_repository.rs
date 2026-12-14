@@ -36,10 +36,7 @@ impl SubmissionStore for PostgresExecutionRepository {
 impl ExecutionRepository for PostgresExecutionRepository {
     fn find(&self, id: ExecutionId) -> PortFuture<'_, Result<Option<Execution>, RepositoryError>> {
         Box::pin(async move {
-            let Ok(id) = i64::try_from(id.get()) else {
-                return Ok(None);
-            };
-            execution::Entity::find_by_id(id)
+            execution::Entity::find_by_id(id.get())
                 .one(&self.db)
                 .await?
                 .map(execution::Model::into_domain)
@@ -53,7 +50,7 @@ impl ExecutionRepository for PostgresExecutionRepository {
         expected_revision: u64,
     ) -> PortFuture<'_, Result<(), RepositoryError>> {
         Box::pin(async move {
-            let id = i64::try_from(execution.id().get()).map_err(|_| RepositoryError::NotFound)?;
+            let id = execution.id().get();
             let tx = self.db.begin().await?;
             let model = execution::Entity::find_by_id(id)
                 .lock_exclusive()

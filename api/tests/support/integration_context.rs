@@ -87,6 +87,10 @@ impl IntegrationContext {
             .unwrap()
             .expect("a confirmed message must be available");
         let payload: Value = serde_json::from_slice(&message.data).unwrap();
+        assert_eq!(
+            message.properties.kind().as_ref().unwrap().as_str(),
+            "execution.run.v2"
+        );
         assert_eq!(message.properties.delivery_mode(), &Some(2));
         assert_eq!(
             message.properties.message_id().as_ref().unwrap().as_str(),

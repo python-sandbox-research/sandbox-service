@@ -60,7 +60,7 @@ impl RabbitPublisher {
                     BasicProperties::default()
                         .with_delivery_mode(2)
                         .with_content_type("application/json".into())
-                        .with_type("execution.run.v1".into())
+                        .with_type("execution.run.v2".into())
                         .with_message_id(message.execution_id.to_string().into())
                         .with_correlation_id(message.session_id.clone().into()),
                 )

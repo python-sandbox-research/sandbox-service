@@ -9,7 +9,7 @@ use crate::executions::presentation::http::routing::http_state::HttpState;
 
 pub async fn get_execution(
     State(state): State<HttpState>,
-    Path(id): Path<u64>,
+    Path(id): Path<uuid::Uuid>,
 ) -> Result<Json<ExecutionView>, ApplicationError> {
     let id = ExecutionId::new(id).ok_or(RepositoryError::NotFound)?;
     Ok(Json(state.get_execution.execute(id).await?))

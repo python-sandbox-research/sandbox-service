@@ -22,6 +22,7 @@ async fn http_returns_stored_execution_states_and_results() {
     for exit_code in [0, 7] {
         let mut execution = submit(repository.clone(), "session-1", "print(42)").await;
         let id = execution.id().get();
+        let step = execution.step_number().get();
         let path = format!("/executions/{id}");
         execution.start().unwrap();
         repository.save(execution.clone(), 0).await.unwrap();
@@ -29,7 +30,7 @@ async fn http_returns_stored_execution_states_and_results() {
         assert_eq!(status, StatusCode::OK);
         assert_eq!(
             serde_json::from_str::<Value>(&body).unwrap(),
-            json!({"session_id": "session-1", "id": id, "step_number": id, "language": "python", "version": "3.15", "status": "running"})
+            json!({"session_id": "session-1", "id": id, "step_number": step, "language": "python", "version": "3.15", "status": "running"})
         );
         execution
             .complete(ExecutionResult {
@@ -44,7 +45,7 @@ async fn http_returns_stored_execution_states_and_results() {
         assert_eq!(
             serde_json::from_str::<Value>(&body).unwrap(),
             json!({"session_id": "session-1",
-                "id": id, "step_number": id, "language": "python", "version": "3.15",
+                "id": id, "step_number": step, "language": "python", "version": "3.15",
                 "status": if exit_code == 0 { "succeeded" } else { "failed" },
                 "stdout": "stored stdout\n", "stderr": "stored stderr", "exit_code": exit_code,
             })

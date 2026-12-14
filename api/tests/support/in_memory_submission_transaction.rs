@@ -6,6 +6,7 @@ use sandbox_api::executions::domain::execution::model::execution::entity::Execut
 use sandbox_api::executions::domain::execution::model::execution::execution_id::ExecutionId;
 use sandbox_api::executions::domain::execution::model::session::step_number::StepNumber;
 use sandbox_api::executions::domain::execution::repository::port_future::PortFuture;
+use sandbox_api::executions::infrastructure::db::new_execution_id::new_execution_id;
 use tokio::sync::OwnedMutexGuard;
 
 pub struct InMemorySubmissionTransaction {
@@ -23,8 +24,7 @@ impl SubmissionTransaction for InMemorySubmissionTransaction {
             if self.store.executions.len() >= 1024 {
                 return Err(RepositoryError::Full);
             }
-            // This bounded mock store never removes entries.
-            let id = ExecutionId::new(self.store.executions.len() as u64 + 1).unwrap();
+            let id = ExecutionId::new(new_execution_id()?).unwrap();
             let step = self
                 .store
                 .executions
