@@ -1,5 +1,3 @@
--- Keep the high hex digit above the variant and the remaining 15 below it.
--- The worker migration and the v1 decoder use the same mapping.
 ALTER TABLE execution_outbox DROP CONSTRAINT execution_outbox_execution_id_fkey;
 ALTER TABLE executions ALTER COLUMN id DROP IDENTITY;
 ALTER TABLE executions ALTER COLUMN id TYPE uuid USING

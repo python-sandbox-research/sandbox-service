@@ -29,6 +29,7 @@ sea-orm.workspace = true
 sea-orm-migration.workspace = true
 lapin.workspace = true
 tokio.workspace = true
+futures-util.workspace = true
 
 [dev-dependencies]
 tower.workspace = true
