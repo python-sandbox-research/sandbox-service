@@ -7,7 +7,6 @@ from guest.vm.docker.run import run
 
 
 def load_config() -> Config:
-    # Compose owns .env interpolation and environment precedence.
     output = run(*COMPOSE, "config", "--environment", capture=True)
     environment = dict(
         line.split("=", 1) for line in output.splitlines() if "=" in line

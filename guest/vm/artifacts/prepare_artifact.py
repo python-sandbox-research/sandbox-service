@@ -54,7 +54,6 @@ def prepare_artifact(
             run(*execute, "test", "-s", str(stage / payload))
             run(*execute, "touch", str(stage / ".ready"))
             run(*execute, "mkdir", "-p", str(artifact.directory.parent))
-            # Commit a verified directory atomically; an existing artifact is never overwritten.
             run(*execute, "mv", "-T", str(stage), str(artifact.directory))
         finally:
             run(*execute, "rm", "-rf", str(stage))

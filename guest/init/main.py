@@ -21,12 +21,17 @@ def main() -> None:
                 [BUSYBOX, "mount", "-t", "devtmpfs", "devtmpfs", "/dev"], check=True
             )
 
-        for target in ("/tmp", "/run"):
+        for target, options in (
+            ("/tmp", "size=32m,mode=1777"),
+            ("/run", "size=4m,mode=0755"),
+        ):
             subprocess.run(
-                [BUSYBOX, "mount", "-t", "tmpfs", "tmpfs", target], check=True
+                [BUSYBOX, "mount", "-t", "tmpfs", "-o", options, "tmpfs", target],
+                check=True,
             )
-
-        subprocess.run([sys.executable, "-I", "/opt/sandbox/check/main.py"], check=True)
+        run_job = "sandbox.run=1" in Path("/proc/cmdline").read_text().split()
+        program = ["-m", "runner.main"] if run_job else ["/opt/sandbox/check/main.py"]
+        subprocess.run([sys.executable, "-I", *program], check=True)
     except (OSError, subprocess.CalledProcessError) as error:
         print("PYTHON_SANDBOX_FAILED", flush=True)
         print(error, file=sys.stderr, flush=True)

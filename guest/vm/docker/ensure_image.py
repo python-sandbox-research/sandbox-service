@@ -26,7 +26,6 @@ def ensure_image(reference: str, arch: Architecture, *, pull: bool = False) -> s
             ) from error
         run("docker", "pull", "--platform", f"linux/{arch.platform}", reference)
         run(*inspect, capture=True)
-    # Docker's platform-specific manifest ID is not always a runnable local image ID.
     image_id = run(
         "docker", "image", "inspect", "--format", "{{.Id}}", reference, capture=True
     ).strip()

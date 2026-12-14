@@ -7,7 +7,6 @@ from guest.vm.models.artifact import Artifact
 
 
 def export_artifact(artifact: Artifact, archive: Path) -> None:
-    # Create without starting: artifact images carry data, not executable code.
     container = run(
         "docker",
         "create",
