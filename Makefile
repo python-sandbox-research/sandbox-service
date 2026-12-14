@@ -6,7 +6,9 @@ up:
 
 test: up
 	python3 -m unittest discover -s tests/python
-	docker compose exec -T app cargo test --locked
+	docker compose exec -T worker cargo test --locked -p sandbox-framework
+	docker compose exec -T app cargo test --locked -p sandbox-api -- --include-ignored
+	docker compose exec -T worker cargo test --locked -p sandbox-worker -- --include-ignored
 	python3 -m guest.vm check all
 
 build:

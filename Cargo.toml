@@ -1,20 +1,21 @@
-[package]
-name = "python-sandbox"
+[workspace]
+members = ["api", "worker", "framework"]
+resolver = "3"
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.98"
-autotests = false
 
-[[test]]
-name = "rust"
-path = "tests/rust/main.rs"
-
-[dependencies]
+[workspace.dependencies]
+envy = "0.4.2"
 axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio"] }
 serde = { version = "1", features = ["derive"] }
-tokio = { version = "1.54.1", features = ["macros", "net", "rt-multi-thread", "sync"] }
-
-[dev-dependencies]
 serde_json = "1"
-tokio = { version = "1.54.1", features = ["test-util", "time"] }
+sea-orm = { version = "2.0.4", default-features = false, features = ["macros", "sqlx-postgres", "runtime-tokio-rustls", "with-json"] }
+sea-orm-migration = { version = "2.0.4", default-features = false, features = ["sqlx-postgres", "runtime-tokio-rustls"] }
+lapin = { version = "4.13.0", default-features = false, features = ["tokio", "rustls--ring", "rustls-native-certs"] }
+tokio = { version = "1.54.1", features = ["macros", "net", "rt-multi-thread", "sync", "signal", "time"] }
+
+futures-util = { version = "0.3.34", default-features = false, features = ["std"] }
 tower = { version = "0.5.3", features = ["util"] }

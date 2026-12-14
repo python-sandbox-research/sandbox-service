@@ -1,4 +1,5 @@
 .git
+framework/.git
 .idea
 target
 .DS_Store

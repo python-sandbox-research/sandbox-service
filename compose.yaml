@@ -1,26 +1,128 @@
 name: python-sandbox
 
+x-rust-service: &rust-service
+  image: ${APP_IMAGE:?Set APP_IMAGE in .env}
+  working_dir: /workspace
+  init: true
+  volumes:
+    - .:/workspace
+    - cargo-registry:/usr/local/cargo/registry
+    - cargo-target:/target
+  environment: &rust-environment
+    CARGO_TARGET_DIR: /target
+    DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
+
 services:
+  migrate:
+    <<: *rust-service
+    command: ["cargo", "run", "--locked", "-p", "sandbox-api", "--bin", "migrate"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   app:
-    image: ${APP_IMAGE:?Set APP_IMAGE in .env}
-    working_dir: /workspace
-    command: ["cargo", "run", "--locked"]
-    init: true
+    <<: *rust-service
+    command: ["cargo", "run", "--locked", "-p", "sandbox-api"]
     ports:
       - "127.0.0.1:${API_PORT:-8080}:8080"
-    volumes:
-      - .:/workspace
-      - cargo-registry:/usr/local/cargo/registry
-      - cargo-target:/target
     environment:
-      CARGO_TARGET_DIR: /target
+      <<: *rust-environment
       API_BIND: 0.0.0.0:8080
+      TEST_DATABASE_URL: ${DATABASE_URL}
+      TEST_AMQP_URL: ${AMQP_URL}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
       interval: 2s
       timeout: 2s
       retries: 5
-      start_period: 120s
+      start_period: 15m
+
+  outbox-poller:
+    <<: *rust-service
+    command: ["cargo", "run", "--locked", "-p", "sandbox-api", "--bin", "outbox-poller"]
+    restart: unless-stopped
+    environment:
+      <<: *rust-environment
+      AMQP_URL: ${AMQP_URL:?Set AMQP_URL in .env}
+      EXECUTION_QUEUE: ${EXECUTION_QUEUE:?Set EXECUTION_QUEUE in .env}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+
+  worker-migrate:
+    <<: *rust-service
+    command: ["cargo", "run", "--locked", "-p", "sandbox-worker", "--bin", "worker-migrate"]
+    environment:
+      CARGO_TARGET_DIR: /target
+      WORKER_DATABASE_URL: ${WORKER_DATABASE_URL:?Set WORKER_DATABASE_URL in .env}
+    depends_on:
+      worker-postgres:
+        condition: service_healthy
+
+  worker:
+    <<: *rust-service
+    command: ["cargo", "run", "--locked", "-p", "sandbox-worker"]
+    restart: unless-stopped
+    environment:
+      CARGO_TARGET_DIR: /target
+      WORKER_DATABASE_URL: ${WORKER_DATABASE_URL:?Set WORKER_DATABASE_URL in .env}
+      AMQP_URL: ${AMQP_URL}
+      EXECUTION_QUEUE: ${EXECUTION_QUEUE}
+      TEST_DATABASE_URL: ${WORKER_DATABASE_URL}
+      TEST_AMQP_URL: ${AMQP_URL}
+    depends_on:
+      worker-migrate:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+
+  worker-postgres:
+    image: ${POSTGRES_IMAGE:?Set POSTGRES_IMAGE in .env}
+    environment:
+      POSTGRES_USER: ${WORKER_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${WORKER_POSTGRES_PASSWORD}
+      POSTGRES_DB: ${WORKER_POSTGRES_DB}
+    volumes:
+      - worker-postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  postgres:
+    image: ${POSTGRES_IMAGE:?Set POSTGRES_IMAGE in .env}
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  rabbitmq:
+    image: ${RABBITMQ_IMAGE:?Set RABBITMQ_IMAGE in .env}
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "su-exec", "rabbitmq", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
 
   firecracker:
     image: ${FIRECRACKER_IMAGE:?Set FIRECRACKER_IMAGE in .env}
@@ -40,6 +142,9 @@ services:
       retries: 5
 
 volumes:
+  worker-postgres-data:
+  postgres-data:
+  rabbitmq-data:
   cargo-registry:
   cargo-target:
   firecracker-run:
