@@ -2,7 +2,6 @@ use crate::executions::application::ports::submission_store::SubmissionStore;
 use crate::executions::domain::execution::errors::repository_error::RepositoryError;
 use crate::executions::domain::execution::model::execution::entity::Execution;
 use crate::executions::domain::execution::model::execution::execution_id::ExecutionId;
-use crate::executions::domain::execution::model::execution::execution_state::ExecutionState;
 use crate::executions::domain::execution::repository::execution_repository::ExecutionRepository;
 use crate::executions::infrastructure::db::model::execution;
 use crate::executions::infrastructure::db::transaction::postgres_submission_transaction::PostgresSubmissionTransaction;
@@ -54,16 +53,8 @@ impl ExecutionRepository for PostgresExecutionRepository {
             .await?
             .ok_or(RepositoryError::NotFound)?;
         let current = model.clone().into_domain()?;
-        // A result can arrive before any running event. Persist both transitions atomically.
-        let completed_from_queue = matches!(current.state(), ExecutionState::Queued)
-            && matches!(
-                execution.state(),
-                ExecutionState::Succeeded(_) | ExecutionState::Failed(_)
-            )
-            && expected_revision.checked_add(2) == Some(execution.revision());
         if current.revision() != expected_revision
-            || (!completed_from_queue
-                && expected_revision.checked_add(1) != Some(execution.revision()))
+            || expected_revision.checked_add(1) != Some(execution.revision())
             || current.code() != execution.code()
             || current.runtime() != execution.runtime()
             || current.session_id() != execution.session_id()

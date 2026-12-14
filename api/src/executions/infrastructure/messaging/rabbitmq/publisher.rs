@@ -1,6 +1,5 @@
 use crate::error::Error;
 use crate::executions::infrastructure::db::model::outbox;
-use crate::executions::infrastructure::messaging::rabbitmq::result_consumer::ResultConsumer;
 use lapin::Confirmation;
 use lapin::options::{BasicPublishOptions, ConfirmSelectOptions, QueueDeclareOptions};
 use lapin::types::{AMQPValue, FieldTable};
@@ -15,13 +14,6 @@ pub struct RabbitPublisher {
 }
 
 impl RabbitPublisher {
-    pub fn result_consumer(&self) -> ResultConsumer {
-        ResultConsumer {
-            channel: self.channel.clone(),
-            queue: format!("{}.results", self.queue),
-        }
-    }
-
     pub async fn connect(url: &str, queue: &str) -> Result<Self, Error> {
         timeout(Duration::from_secs(10), async {
             let connection = Connection::connect(url, ConnectionProperties::default()).await?;

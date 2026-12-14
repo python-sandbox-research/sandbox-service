@@ -26,11 +26,7 @@ def main() -> None:
                 [BUSYBOX, "mount", "-t", "tmpfs", "tmpfs", target], check=True
             )
 
-        run_job = "sandbox.run=1" in Path("/proc/cmdline").read_text().split()
-        program = "runner" if run_job else "check"
-        subprocess.run(
-            [sys.executable, "-I", f"/opt/sandbox/{program}/main.py"], check=True
-        )
+        subprocess.run([sys.executable, "-I", "/opt/sandbox/check/main.py"], check=True)
     except (OSError, subprocess.CalledProcessError) as error:
         print("PYTHON_SANDBOX_FAILED", flush=True)
         print(error, file=sys.stderr, flush=True)

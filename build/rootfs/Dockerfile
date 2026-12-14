@@ -7,7 +7,6 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 COPY --chmod=755 guest/init/main.py /sbin/init
 COPY guest/check/main.py /opt/sandbox/check/main.py
-COPY guest/runner/main.py /opt/sandbox/runner/main.py
 
 FROM --platform=$BUILDPLATFORM ${DEBIAN_IMAGE} AS pack
 RUN apt-get update \

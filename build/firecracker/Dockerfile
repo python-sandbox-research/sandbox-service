@@ -27,11 +27,6 @@ RUN set -eu; \
 FROM ${DEBIAN_IMAGE}
 COPY --from=download /usr/local/bin/firecracker /usr/local/bin/firecracker
 COPY --from=download /usr/share/doc/firecracker /usr/share/doc/firecracker
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends python3 \
-    && rm -rf /var/lib/apt/lists/* \
-    && mkdir -p /run/firecracker /vm
-WORKDIR /opt/sandbox
-COPY firecracker/ firecracker/
+RUN mkdir -p /run/firecracker /vm
 
-CMD ["python3", "-B", "-m", "firecracker"]
+CMD ["/bin/sh", "-ec", "rm -f /run/firecracker/api.sock; exec firecracker --api-sock /run/firecracker/api.sock"]
