@@ -1,12 +1,13 @@
-use crate::support::mock_router::mock_router as router;
+use crate::support::integration_context::IntegrationContext;
+use crate::support::request::request;
 use axum::http::StatusCode;
 use serde_json::json;
 
-use crate::support::request::request;
-
 #[tokio::test]
+#[ignore = "requires PostgreSQL; run make test"]
 async fn invalid_requests_are_rejected() {
-    let app = router();
+    let context = IntegrationContext::new().await;
+    let app = context.router();
     for input in [
         json!({"code": "print(42)", "language": "python", "version": "3.15"}),
         json!({"session_id": "", "code": "print(42)", "language": "python", "version": "3.15"}),
@@ -46,4 +47,5 @@ async fn invalid_requests_are_rejected() {
         let (status, _) = request(app.clone(), "GET", path, "").await;
         assert_eq!(status, StatusCode::BAD_REQUEST);
     }
+    context.finish().await;
 }

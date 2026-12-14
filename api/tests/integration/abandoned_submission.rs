@@ -1,6 +1,7 @@
 use crate::support::integration_context::IntegrationContext;
 use sandbox_api::executions::application::dto::submit_execution_command::SubmitExecutionCommand;
 use sandbox_api::executions::application::ports::submission_store::SubmissionStore;
+use sandbox_api::executions::application::ports::submission_transaction::SubmissionTransaction;
 use sandbox_api::executions::domain::execution::model::code::common::{
     runtime::Runtime, source_code::SourceCode,
 };
@@ -9,7 +10,7 @@ use sandbox_api::executions::infrastructure::db::model::{execution, outbox};
 use sea_orm::{EntityTrait, PaginatorTrait};
 
 #[tokio::test]
-#[ignore = "requires PostgreSQL and RabbitMQ; run make test"]
+#[ignore = "requires PostgreSQL; run make test"]
 async fn abandoning_submission_discards_both_writes_and_releases_the_session_step() {
     let context = IntegrationContext::new().await;
     let mut transaction = context.repository.begin().await.unwrap();

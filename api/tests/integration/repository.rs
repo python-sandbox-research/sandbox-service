@@ -4,7 +4,7 @@ use sandbox_api::executions::domain::execution::model::execution::execution_resu
 use sandbox_api::executions::domain::execution::repository::execution_repository::ExecutionRepository;
 
 #[tokio::test]
-#[ignore = "requires PostgreSQL and RabbitMQ; run make test"]
+#[ignore = "requires PostgreSQL; run make test"]
 async fn postgres_preserves_results_and_rejects_stale_concurrent_writes() {
     let context = IntegrationContext::new().await;
     for exit_code in [0, 7] {

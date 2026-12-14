@@ -1,18 +1,17 @@
 use crate::executions::application::dto::submit_execution_command::SubmitExecutionCommand;
 use crate::executions::domain::execution::errors::repository_error::RepositoryError;
 use crate::executions::domain::execution::model::execution::entity::Execution;
-use crate::executions::domain::execution::repository::port_future::PortFuture;
 
 pub trait SubmissionTransaction: Send {
     fn create_execution(
         &mut self,
         command: SubmitExecutionCommand,
-    ) -> PortFuture<'_, Result<Execution, RepositoryError>>;
+    ) -> impl Future<Output = Result<Execution, RepositoryError>> + Send;
 
-    fn append_outbox<'a>(
-        &'a mut self,
-        execution: &'a Execution,
-    ) -> PortFuture<'a, Result<(), RepositoryError>>;
+    fn append_outbox(
+        &mut self,
+        execution: &Execution,
+    ) -> impl Future<Output = Result<(), RepositoryError>> + Send;
 
-    fn commit(self: Box<Self>) -> PortFuture<'static, Result<(), RepositoryError>>;
+    fn commit(self) -> impl Future<Output = Result<(), RepositoryError>> + Send;
 }

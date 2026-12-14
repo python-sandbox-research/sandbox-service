@@ -1,16 +1,14 @@
 use crate::support::{integration_context::IntegrationContext, request::request};
 use axum::http::StatusCode;
-use sandbox_api::bootstrap::router;
 use sandbox_api::executions::infrastructure::db::model::{execution, outbox, session_steps};
 use sea_orm::{ConnectionTrait, EntityTrait, PaginatorTrait};
 use serde_json::{Value, json};
-use std::sync::Arc;
 
 #[tokio::test]
-#[ignore = "requires PostgreSQL and RabbitMQ; run make test"]
+#[ignore = "requires PostgreSQL; run make test"]
 async fn submission_commits_execution_step_and_outbox_together() {
     let context = IntegrationContext::new().await;
-    let app = router(Arc::new(context.repository.clone()));
+    let app = context.router();
     let body = json!({"session_id": "atomic", "code": "print(42)", "language": "python", "version": "3.15"}).to_string();
     context
         .db

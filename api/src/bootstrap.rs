@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use axum::Router;
 
 use crate::executions::application::ports::submission_store::SubmissionStore;
@@ -9,7 +7,7 @@ use crate::executions::domain::execution::repository::execution_repository::Exec
 use crate::executions::presentation::http::routing::http_state::HttpState;
 use crate::executions::presentation::http::routing::router::router as http_router;
 
-pub fn router(repository: Arc<impl ExecutionRepository + SubmissionStore + 'static>) -> Router {
+pub fn router(repository: impl ExecutionRepository + SubmissionStore + Clone + 'static) -> Router {
     http_router(HttpState {
         submit_execution: SubmitExecution::new(repository.clone()),
         get_execution: GetExecution::new(repository),

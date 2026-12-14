@@ -9,10 +9,9 @@ use sandbox_api::executions::domain::execution::model::execution::{
 };
 use sandbox_api::executions::domain::execution::model::session::session_id::SessionId;
 use sandbox_api::executions::domain::execution::repository::execution_repository::ExecutionRepository;
-use std::sync::Arc;
 
 pub async fn submit(
-    repository: Arc<impl ExecutionRepository + SubmissionStore + 'static>,
+    repository: impl ExecutionRepository + SubmissionStore + Clone,
     session: &str,
     code: &str,
 ) -> Execution {

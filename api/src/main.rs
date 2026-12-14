@@ -4,7 +4,6 @@ use sandbox_api::executions::infrastructure::db::connect::connect;
 use sandbox_api::executions::infrastructure::db::repository::postgres_execution_repository::PostgresExecutionRepository;
 use sandbox_api::settings::api_settings::ApiSettings;
 use sandbox_api::shutdown::shutdown;
-use std::sync::Arc;
 use tokio::net::TcpListener;
 
 #[tokio::main]
@@ -16,11 +15,8 @@ async fn main() -> Result<(), Error> {
         "Execution API listening on http://{}",
         listener.local_addr()?
     );
-    axum::serve(
-        listener,
-        router(Arc::new(PostgresExecutionRepository::new(db))),
-    )
-    .with_graceful_shutdown(shutdown())
-    .await?;
+    axum::serve(listener, router(PostgresExecutionRepository::new(db)))
+        .with_graceful_shutdown(shutdown())
+        .await?;
     Ok(())
 }

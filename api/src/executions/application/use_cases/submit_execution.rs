@@ -2,14 +2,14 @@ use crate::executions::application::application_error::ApplicationError;
 use crate::executions::application::dto::execution_view::ExecutionView;
 use crate::executions::application::dto::submit_execution_command::SubmitExecutionCommand;
 use crate::executions::application::ports::submission_store::SubmissionStore;
-use std::sync::Arc;
+use crate::executions::application::ports::submission_transaction::SubmissionTransaction;
 
 #[derive(Clone)]
-pub struct SubmitExecution {
-    submissions: Arc<dyn SubmissionStore>,
+pub struct SubmitExecution<R> {
+    submissions: R,
 }
 
-impl SubmitExecution {
+impl<R: SubmissionStore> SubmitExecution<R> {
     pub async fn execute(
         &self,
         command: SubmitExecutionCommand,
@@ -21,7 +21,7 @@ impl SubmitExecution {
         Ok(ExecutionView::from_execution(&execution))
     }
 
-    pub fn new(submissions: Arc<dyn SubmissionStore>) -> Self {
+    pub fn new(submissions: R) -> Self {
         Self { submissions }
     }
 }

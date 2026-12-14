@@ -20,7 +20,6 @@ impl OutboxPoller {
 
     pub async fn publish_next(&self) -> Result<Option<uuid::Uuid>, Error> {
         let tx = self.db.begin().await?;
-        // A locked predecessor remains visible: SKIP LOCKED must not let its next step overtake it.
         let earlier = Alias::new("earlier");
         let predecessor = Query::select()
             .expr(Expr::val(1))
@@ -58,25 +57,12 @@ impl OutboxPoller {
         Ok(Some(message.execution_id))
     }
 
-    pub async fn run(db: DatabaseConnection, url: &str, queue: &str) {
+    pub async fn run(&self) -> Result<(), Error> {
         loop {
-            match RabbitPublisher::connect(url, queue).await {
-                Ok(publisher) => {
-                    let poller = Self::new(db.clone(), publisher);
-                    loop {
-                        match poller.publish_next().await {
-                            Ok(Some(id)) => println!("Published execution {id}"),
-                            Ok(None) => sleep(Duration::from_millis(200)).await,
-                            Err(error) => {
-                                eprintln!("Outbox publish failed; will retry: {error}");
-                                break;
-                            }
-                        }
-                    }
-                }
-                Err(error) => eprintln!("RabbitMQ connection failed; will retry: {error}"),
+            match self.publish_next().await? {
+                Some(id) => println!("Published execution {id}"),
+                None => sleep(Duration::from_millis(200)).await,
             }
-            sleep(Duration::from_secs(1)).await;
         }
     }
 }

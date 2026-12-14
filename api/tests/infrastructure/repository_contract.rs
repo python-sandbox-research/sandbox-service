@@ -1,17 +1,17 @@
-use crate::support::in_memory_execution_repository::InMemoryExecutionRepository;
+use crate::support::integration_context::IntegrationContext;
 use crate::support::submit::submit;
 use sandbox_api::executions::domain::execution::errors::repository_error::RepositoryError;
 use sandbox_api::executions::domain::execution::model::code::common::runtime::Runtime;
 use sandbox_api::executions::domain::execution::model::code::common::source_code::SourceCode;
 use sandbox_api::executions::domain::execution::model::execution::entity::Execution;
 use sandbox_api::executions::domain::execution::model::execution::execution_id::ExecutionId;
-use sandbox_api::executions::domain::execution::model::execution::execution_result::ExecutionResult;
-use sandbox_api::executions::domain::execution::model::execution::execution_state::ExecutionState;
 use sandbox_api::executions::domain::execution::repository::execution_repository::ExecutionRepository;
-use std::sync::Arc;
+
 #[tokio::test]
-async fn repository_preserves_aggregates_and_rejects_stale_writes() {
-    let repository = Arc::new(InMemoryExecutionRepository::default());
+#[ignore = "requires PostgreSQL; run make test"]
+async fn repository_preserves_identity_and_rejects_changes_to_code_and_runtime() {
+    let context = IntegrationContext::new().await;
+    let repository = context.repository.clone();
     let (execution, second) = tokio::join!(
         submit(repository.clone(), "session-1", "print(42)"),
         submit(repository.clone(), "session-1", "print(99)"),
@@ -36,33 +36,6 @@ async fn repository_preserves_aggregates_and_rejects_stale_writes() {
             Err(RepositoryError::Conflict)
         );
     }
-    let mut first = repository.find(id).await.unwrap().unwrap();
-    let mut second = first.clone();
-    first.start().unwrap();
-    second.start().unwrap();
-    let (a, b) = tokio::join!(repository.save(first, 0), repository.save(second, 0));
-    assert!(matches!(
-        (a, b),
-        (Ok(()), Err(RepositoryError::Conflict)) | (Err(RepositoryError::Conflict), Ok(()))
-    ));
-    let mut running = repository.find(id).await.unwrap().unwrap();
-    assert_eq!(running.state(), &ExecutionState::Running);
-    running
-        .complete(ExecutionResult {
-            stdout: "42\n".into(),
-            stderr: String::new(),
-            exit_code: 0,
-        })
-        .unwrap();
-    repository.save(running.clone(), 1).await.unwrap();
-    assert_eq!(
-        repository.save(execution, 0).await,
-        Err(RepositoryError::Conflict)
-    );
-    let saved = repository.find(id).await.unwrap().unwrap();
-    assert_eq!(saved.state(), running.state());
-    assert_eq!(saved.code().as_str(), "print(42)");
-    assert_eq!(saved.runtime(), Runtime::new("python", "3.15").unwrap());
     assert!(
         repository
             .find(ExecutionId::new(uuid::uuid!("39256133-5c27-81fe-a767-3a4dea90b1e6")).unwrap())
@@ -70,4 +43,5 @@ async fn repository_preserves_aggregates_and_rejects_stale_writes() {
             .unwrap()
             .is_none()
     );
+    context.finish().await;
 }

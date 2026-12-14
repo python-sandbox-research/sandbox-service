@@ -17,7 +17,7 @@ impl IntoResponse for ApplicationError {
             ApplicationError::Domain(DomainError::InvalidTransition)
             | ApplicationError::Repository(RepositoryError::Conflict) => StatusCode::CONFLICT,
             ApplicationError::Repository(RepositoryError::NotFound) => StatusCode::NOT_FOUND,
-            ApplicationError::Repository(RepositoryError::Full | RepositoryError::Unavailable) => {
+            ApplicationError::Repository(RepositoryError::Unavailable) => {
                 StatusCode::SERVICE_UNAVAILABLE
             }
         };
