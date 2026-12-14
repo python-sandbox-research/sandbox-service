@@ -1,5 +1,3 @@
-"""Prepare published OCI artifacts and check Python microVM boot."""
-
 import argparse
 
 from guest.vm.artifacts.artifact_store import artifact_store
@@ -16,7 +14,10 @@ from guest.vm.docker.run import run
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="python3 -m guest.vm", description=__doc__)
+    parser = argparse.ArgumentParser(
+        prog="python3 -m guest.vm",
+        description="Prepare published OCI artifacts and check Python microVM boot.",
+    )
     parser.add_argument("action", choices=("prepare", "check"))
     parser.add_argument(
         "version", nargs="?", default="all", choices=(*PYTHON_VERSIONS, "all")
