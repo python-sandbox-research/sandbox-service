@@ -2785,6 +2785,7 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "envy",
+ "futures-util",
  "getrandom 0.4.4",
  "lapin",
  "sea-orm",
