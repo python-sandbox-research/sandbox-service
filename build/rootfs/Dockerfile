@@ -7,6 +7,8 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 COPY --chmod=755 guest/init/main.py /sbin/init
 COPY guest/check/main.py /opt/sandbox/check/main.py
+COPY guest/runner/ /opt/sandbox/runner/
+RUN mv /opt/sandbox/runner "$(python3 -I -c 'import sysconfig; print(sysconfig.get_path("purelib"))')/runner"
 
 FROM --platform=$BUILDPLATFORM ${DEBIAN_IMAGE} AS pack
 RUN apt-get update \

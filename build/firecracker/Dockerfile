@@ -21,12 +21,11 @@ RUN set -eu; \
     echo "$checksum  /tmp/firecracker.tgz" | sha256sum -c -; \
     tar -xzf /tmp/firecracker.tgz -C /tmp; \
     install -m 755 "/tmp/release-${release}-${arch}/firecracker-${release}-${arch}" /usr/local/bin/firecracker; \
+    install -m 755 "/tmp/release-${release}-${arch}/jailer-${release}-${arch}" /usr/local/bin/jailer; \
     mkdir -p /usr/share/doc/firecracker; \
     cp "/tmp/release-${release}-${arch}/LICENSE" "/tmp/release-${release}-${arch}/NOTICE" /usr/share/doc/firecracker/
 
 FROM ${DEBIAN_IMAGE}
-COPY --from=download /usr/local/bin/firecracker /usr/local/bin/firecracker
+COPY --from=download /usr/local/bin/ /usr/local/bin/
 COPY --from=download /usr/share/doc/firecracker /usr/share/doc/firecracker
-RUN mkdir -p /run/firecracker /vm
-
-CMD ["/bin/sh", "-ec", "rm -f /run/firecracker/api.sock; exec firecracker --api-sock /run/firecracker/api.sock"]
+CMD ["firecracker", "--version"]

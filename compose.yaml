@@ -1,35 +1,85 @@
 name: python-sandbox
 
-x-rust-service: &rust-service
+x-service: &service
+  image: ${DEBIAN_IMAGE:?Set DEBIAN_IMAGE in .env}
+  init: true
+  read_only: true
+  user: "10001:10001"
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  volumes:
+    - services:/opt/sandbox:ro
+
+x-build: &build
+  profiles: [tools]
   image: ${APP_IMAGE:?Set APP_IMAGE in .env}
   working_dir: /workspace
   init: true
   volumes:
-    - .:/workspace
+    - ./Cargo.toml:/workspace/Cargo.toml:ro
+    - ./Cargo.lock:/workspace/Cargo.lock:ro
+    - ./api:/workspace/api:ro
+    - ./worker:/workspace/worker:ro
+    - ./framework:/workspace/framework:ro
     - cargo-registry:/usr/local/cargo/registry
     - cargo-target:/target
-  environment: &rust-environment
+  environment:
     CARGO_TARGET_DIR: /target
-    DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
 
 services:
+  compiler:
+    <<: *build
+
+  binaries:
+    extends:
+      service: compiler
+    volumes:
+      - services:/services
+    command:
+      - sh
+      - -ec
+      - |
+        cargo build --locked --workspace --bins
+        cd /target/debug
+        install -s -m 755 sandbox-api migrate outbox-poller sandbox-worker worker-migrate /services/
+
+  test-api:
+    <<: *build
+    networks: [api-db, broker, default]
+    environment:
+      CARGO_TARGET_DIR: /target
+      TEST_DATABASE_URL: ${DATABASE_URL}
+      TEST_AMQP_URL: ${AMQP_URL}
+    command: ["cargo", "test", "--locked", "-p", "sandbox-api", "--", "--include-ignored"]
+
+  test-worker:
+    <<: *build
+    networks: [worker-db, broker, default]
+    environment:
+      CARGO_TARGET_DIR: /target
+      TEST_DATABASE_URL: ${WORKER_DATABASE_URL}
+      TEST_AMQP_URL: ${AMQP_URL}
+    command: ["cargo", "test", "--locked", "-p", "sandbox-worker", "--", "--include-ignored"]
+
   migrate:
-    <<: *rust-service
-    command: ["cargo", "run", "--locked", "-p", "sandbox-api", "--bin", "migrate"]
+    <<: *service
+    networks: [api-db]
+    command: ["/opt/sandbox/migrate"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env}
     depends_on:
       postgres:
         condition: service_healthy
 
   app:
-    <<: *rust-service
-    command: ["cargo", "run", "--locked", "-p", "sandbox-api"]
+    <<: *service
+    networks: [api-db, default]
+    command: ["/opt/sandbox/sandbox-api"]
     ports:
       - "127.0.0.1:${API_PORT:-8080}:8080"
     environment:
-      <<: *rust-environment
+      DATABASE_URL: ${DATABASE_URL}
       API_BIND: 0.0.0.0:8080
-      TEST_DATABASE_URL: ${DATABASE_URL}
-      TEST_AMQP_URL: ${AMQP_URL}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -37,15 +87,15 @@ services:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
       interval: 2s
       timeout: 2s
-      retries: 5
-      start_period: 15m
+      retries: 10
 
   outbox-poller:
-    <<: *rust-service
-    command: ["cargo", "run", "--locked", "-p", "sandbox-api", "--bin", "outbox-poller"]
+    <<: *service
+    networks: [api-db, broker]
+    command: ["/opt/sandbox/outbox-poller"]
     restart: unless-stopped
     environment:
-      <<: *rust-environment
+      DATABASE_URL: ${DATABASE_URL}
       AMQP_URL: ${AMQP_URL:?Set AMQP_URL in .env}
       EXECUTION_QUEUE: ${EXECUTION_QUEUE:?Set EXECUTION_QUEUE in .env}
     depends_on:
@@ -55,26 +105,24 @@ services:
         condition: service_healthy
 
   worker-migrate:
-    <<: *rust-service
-    command: ["cargo", "run", "--locked", "-p", "sandbox-worker", "--bin", "worker-migrate"]
+    <<: *service
+    networks: [worker-db]
+    command: ["/opt/sandbox/worker-migrate"]
     environment:
-      CARGO_TARGET_DIR: /target
       WORKER_DATABASE_URL: ${WORKER_DATABASE_URL:?Set WORKER_DATABASE_URL in .env}
     depends_on:
       worker-postgres:
         condition: service_healthy
 
   worker:
-    <<: *rust-service
-    command: ["cargo", "run", "--locked", "-p", "sandbox-worker"]
+    <<: *service
+    networks: [worker-db, broker]
+    command: ["/opt/sandbox/sandbox-worker"]
     restart: unless-stopped
     environment:
-      CARGO_TARGET_DIR: /target
-      WORKER_DATABASE_URL: ${WORKER_DATABASE_URL:?Set WORKER_DATABASE_URL in .env}
       AMQP_URL: ${AMQP_URL}
+      WORKER_DATABASE_URL: ${WORKER_DATABASE_URL}
       EXECUTION_QUEUE: ${EXECUTION_QUEUE}
-      TEST_DATABASE_URL: ${WORKER_DATABASE_URL}
-      TEST_AMQP_URL: ${AMQP_URL}
     depends_on:
       worker-migrate:
         condition: service_completed_successfully
@@ -82,6 +130,7 @@ services:
         condition: service_healthy
 
   worker-postgres:
+    networks: [worker-db]
     image: ${POSTGRES_IMAGE:?Set POSTGRES_IMAGE in .env}
     environment:
       POSTGRES_USER: ${WORKER_POSTGRES_USER}
@@ -96,6 +145,7 @@ services:
       retries: 30
 
   postgres:
+    networks: [api-db]
     image: ${POSTGRES_IMAGE:?Set POSTGRES_IMAGE in .env}
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -110,6 +160,7 @@ services:
       retries: 30
 
   rabbitmq:
+    networks: [broker]
     image: ${RABBITMQ_IMAGE:?Set RABBITMQ_IMAGE in .env}
     hostname: rabbitmq
     environment:
@@ -125,21 +176,23 @@ services:
       start_period: 20s
 
   firecracker:
+    profiles: [tools]
     image: ${FIRECRACKER_IMAGE:?Set FIRECRACKER_IMAGE in .env}
     devices:
       - /dev/kvm:/dev/kvm
     volumes:
-      - firecracker-run:/run/firecracker
       - vm-data:/vm:ro
     network_mode: none
     cap_drop: [ALL]
-    security_opt:
-      - no-new-privileges:true
-    healthcheck:
-      test: ["CMD-SHELL", "test -S /run/firecracker/api.sock"]
-      interval: 5s
-      timeout: 2s
-      retries: 5
+    security_opt: [no-new-privileges:true]
+
+networks:
+  api-db:
+    internal: true
+  worker-db:
+    internal: true
+  broker:
+    internal: true
 
 volumes:
   worker-postgres-data:
@@ -147,7 +200,8 @@ volumes:
   rabbitmq-data:
   cargo-registry:
   cargo-target:
-  firecracker-run:
+  services:
+    name: ${VM_DATA_VOLUME}-services
   vm-data:
     external: true
     name: ${VM_DATA_VOLUME:?Set VM_DATA_VOLUME in .env}

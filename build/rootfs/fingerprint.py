@@ -4,7 +4,13 @@ import json
 from guest.vm.constants import ROOT
 from guest.vm.models.guest import Guest
 
-GUEST_SOURCES = ("build/rootfs/Dockerfile", "guest/init/main.py", "guest/check/main.py")
+GUEST_SOURCES = (
+    "build/rootfs/Dockerfile",
+    "guest/init/main.py",
+    "guest/check/main.py",
+    "guest/runner/main.py",
+    "guest/runner/execute.py",
+)
 
 
 def fingerprint(guest: Guest) -> str:
