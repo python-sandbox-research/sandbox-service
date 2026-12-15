@@ -2,6 +2,7 @@ import argparse
 
 from guest.vm.artifacts.artifact_store import artifact_store
 from guest.vm.artifacts.prepare_artifact import prepare_artifact
+from guest.vm.artifacts.publish_profile import publish_profile
 from guest.vm.artifacts.resolve_artifact import resolve_artifact
 from guest.vm.checks.check_firecracker import check_firecracker
 from guest.vm.checks.check_guest import check_guest
@@ -50,6 +51,7 @@ def main() -> None:
                     config.python_images[minor].rootfs_image, arch, pull=True
                 )
                 prepare_artifact(rootfs, "rootfs.ext4", container)
+                publish_profile(container, minor, kernel, rootfs)
         return
     for minor in versions:
         guest = configure_guest(config, minor, arch)

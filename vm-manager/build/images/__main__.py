@@ -7,7 +7,11 @@ if __name__ == "__main__":
     try:
         main()
     except subprocess.CalledProcessError as error:
-        print(error.stdout or str(error), file=sys.stderr)
+        print(f"Command exited with status {error.returncode}", file=sys.stderr)
+        if error.stdout:
+            print(error.stdout, file=sys.stderr)
+        if error.stderr:
+            print(error.stderr, file=sys.stderr)
         sys.exit(1)
     except (OSError, ValueError, KeyError) as error:
         print(f"Error: {error}", file=sys.stderr)

@@ -5,7 +5,7 @@ import unittest
 import uuid
 from urllib.request import Request, urlopen
 
-from guest.vm.constants import PYTHON_VERSIONS
+PYTHON_VERSIONS = ("3.11", "3.12", "3.13", "3.14", "3.15")
 
 
 @unittest.skipUnless(os.getenv("SANDBOX_API_URL"), "requires running Compose with KVM")

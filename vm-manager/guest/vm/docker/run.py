@@ -18,6 +18,6 @@ def run(
         text=True,
         check=True,
         stdout=subprocess.PIPE if capture else None,
-        stderr=subprocess.STDOUT,
+        stderr=subprocess.PIPE if capture else None,
     )
     return result.stdout or ""
