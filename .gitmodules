@@ -1,3 +1,12 @@
 [submodule "framework"]
 	path = framework
 	url = ../sandbox-framework.git
+[submodule "api"]
+	path = api
+	url = ../sandbox-api.git
+[submodule "worker"]
+	path = worker
+	url = ../sandbox-worker.git
+[submodule "vm-manager"]
+	path = vm-manager
+	url = ../sandbox-vm-manager.git

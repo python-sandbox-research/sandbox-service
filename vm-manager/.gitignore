@@ -1,6 +1,0 @@
-/target/
-/.idea/
-.DS_Store
-__pycache__/
-.broker.env
-.ruff_cache/
